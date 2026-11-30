@@ -23,15 +23,20 @@ export default function(nodes) {
       forces = new Map(),
       stepper = timer(step),
       event = dispatch("tick", "end"),
-      random = lcg();
+      random = lcg(),
+      _stopped = false,
+      _hasTicked = false,
+      _pausedTicks = 0;
 
   if (nodes == null) nodes = [];
 
   function step() {
+    _hasTicked = true;
     tick();
     event.call("tick", simulation);
     if (alpha < alphaMin) {
       stepper.stop();
+      _stopped = true;
       event.call("end", simulation);
     }
   }
@@ -40,6 +45,18 @@ export default function(nodes) {
     var i, n = nodes.length, node;
 
     if (iterations === undefined) iterations = 1;
+
+    _hasTicked = true;
+
+    if (_stopped) {
+      _pausedTicks += iterations;
+      return simulation;
+    }
+
+    if (_pausedTicks > 0) {
+      iterations += _pausedTicks;
+      _pausedTicks = 0;
+    }
 
     for (var k = 0; k < iterations; ++k) {
       alpha += (alphaTarget - alpha) * alphaDecay;
@@ -87,10 +104,12 @@ export default function(nodes) {
     tick: tick,
 
     restart: function() {
+      _stopped = false;
       return stepper.restart(step), simulation;
     },
 
     stop: function() {
+      if (_hasTicked) _stopped = true;
       return stepper.stop(), simulation;
     },
 

@@ -58,7 +58,9 @@ export default function(links) {
     for (i = 0, count = new Array(n); i < m; ++i) {
       link = links[i], link.index = i;
       if (typeof link.source !== "object") link.source = find(nodeById, link.source);
+      else link.source = find(nodeById, id(link.source));
       if (typeof link.target !== "object") link.target = find(nodeById, link.target);
+      else link.target = find(nodeById, id(link.target));
       count[link.source.index] = (count[link.source.index] || 0) + 1;
       count[link.target.index] = (count[link.target.index] || 0) + 1;
     }

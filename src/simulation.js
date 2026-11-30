@@ -2,6 +2,10 @@ import {dispatch} from "d3-dispatch";
 import {timer} from "d3-timer";
 import lcg from "./lcg.js";
 
+function index(d) {
+  return d.index;
+}
+
 export function x(d) {
   return d.x;
 }
@@ -23,7 +27,9 @@ export default function(nodes) {
       forces = new Map(),
       stepper = timer(step),
       event = dispatch("tick", "end"),
-      random = lcg();
+      random = lcg(),
+      id = index,
+      nodeById;
 
   if (nodes == null) nodes = [];
 
@@ -65,6 +71,15 @@ export default function(nodes) {
       node = nodes[i], node.index = i;
       if (node.fx != null) node.x = node.fx;
       if (node.fy != null) node.y = node.fy;
+      if (isNaN(node.x) || isNaN(node.y) || isNaN(node.vx) || isNaN(node.vy)) {
+        var prev = nodeById && nodeById.get(id(node, i, nodes));
+        if (prev && !isNaN(prev.x) && !isNaN(prev.y)) {
+          if (isNaN(node.x)) node.x = prev.x;
+          if (isNaN(node.y)) node.y = prev.y;
+          if (isNaN(node.vx)) node.vx = prev.vx;
+          if (isNaN(node.vy)) node.vy = prev.vy;
+        }
+      }
       if (isNaN(node.x) || isNaN(node.y)) {
         var radius = initialRadius * Math.sqrt(0.5 + i), angle = i * initialAngle;
         node.x = radius * Math.cos(angle);
@@ -95,7 +110,7 @@ export default function(nodes) {
     },
 
     nodes: function(_) {
-      return arguments.length ? (nodes = _, initializeNodes(), forces.forEach(initializeForce), simulation) : nodes;
+      return arguments.length ? (nodeById = id ? new Map(nodes.map((d, i) => [id(d, i, nodes), d])) : null, nodes = _, initializeNodes(), forces.forEach(initializeForce), simulation) : nodes;
     },
 
     alpha: function(_) {
@@ -151,6 +166,10 @@ export default function(nodes) {
 
     on: function(name, _) {
       return arguments.length > 1 ? (event.on(name, _), simulation) : event.on(name);
+    },
+
+    id: function(_) {
+      return arguments.length ? (id = _, nodeById = null, simulation) : id;
     }
   };
 }

@@ -53,22 +53,47 @@ export default function(links) {
         n = nodes.length,
         m = links.length,
         nodeById = new Map(nodes.map((d, i) => [id(d, i, nodes), d])),
-        link;
+        link,
+        valid;
+
+    for (i = 0; i < m; ++i) {
+      link = links[i];
+      if (typeof link.source !== "object") link.source = find(nodeById, link.source);
+      else if (nodes[link.source.index] !== link.source) {
+        var sourceId = id(link.source);
+        if (nodeById.has(sourceId)) link.source = nodeById.get(sourceId);
+      }
+      if (typeof link.target !== "object") link.target = find(nodeById, link.target);
+      else if (nodes[link.target.index] !== link.target) {
+        var targetId = id(link.target);
+        if (nodeById.has(targetId)) link.target = nodeById.get(targetId);
+      }
+    }
 
     for (i = 0, count = new Array(n); i < m; ++i) {
       link = links[i], link.index = i;
-      if (typeof link.source !== "object") link.source = find(nodeById, link.source);
-      if (typeof link.target !== "object") link.target = find(nodeById, link.target);
+      valid = nodes[link.source.index] === link.source && nodes[link.target.index] === link.target;
+      if (!valid) continue;
       count[link.source.index] = (count[link.source.index] || 0) + 1;
       count[link.target.index] = (count[link.target.index] || 0) + 1;
     }
 
     for (i = 0, bias = new Array(m); i < m; ++i) {
-      link = links[i], bias[i] = count[link.source.index] / (count[link.source.index] + count[link.target.index]);
+      link = links[i];
+      bias[i] = count[link.source.index] / (count[link.source.index] + count[link.target.index]);
     }
 
     strengths = new Array(m), initializeStrength();
     distances = new Array(m), initializeDistance();
+
+    for (i = 0; i < m; ++i) {
+      link = links[i];
+      if (nodes[link.source.index] !== link.source || nodes[link.target.index] !== link.target) {
+        strengths[i] = 0;
+        distances[i] = 0;
+        bias[i] = 0;
+      }
+    }
   }
 
   function initializeStrength() {
